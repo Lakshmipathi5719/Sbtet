@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SBTET – Question Paper Portal</title>
+<script src="https://code.jquery.com/jquery-4.0.0.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f2ed;
+  --paper:#fffef9;
+  --surface:#edeae2;
+  --border:#d6d0c4;
+  --dark:#1a1714;
+  --mid:#5a5550;
+  --muted:#9a9590;
+  --accent:#c8401a;
+  --blue:#1a6bc8;
+  --green:#167a44;
+  --green-light:#e8f5ee;
+  --red-light:#fdf0ed;
+  --font:'DM Sans',sans-serif;
+  --serif:'DM Serif Display',serif;
+  --mono:'JetBrains Mono',monospace;
+  --shadow:0 2px 10px rgba(26,23,20,.10);
+  --shadow-lg:0 8px 32px rgba(26,23,20,.15);
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--dark);min-height:100vh}
+
+/* ── Top bar ── */
+.topbar{background:var(--dark);color:#f5f3ee;font-family:var(--mono);font-size:.62rem;letter-spacing:.18em;text-align:center;padding:7px}
+.topbar span{color:var(--accent);margin:0 6px}
+
+/* ── Hero ── */
+.hero{background:var(--paper);border-bottom:2px solid var(--border);padding:2rem 1.5rem 1.6rem;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 40px,rgba(200,64,26,.018) 40px,rgba(200,64,26,.018) 41px)}
+.logo-circle{width:56px;height:56px;border-radius:50%;background:var(--dark);display:inline-flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:1.3rem;color:var(--bg);border:3px solid var(--accent);margin-bottom:.8rem;position:relative;z-index:1}
+h1{font-family:var(--serif);font-size:clamp(1.6rem,5vw,2.5rem);font-weight:400;color:var(--dark);line-height:1.15;position:relative;z-index:1}
+h1 strong{color:var(--accent)}
+.hero-sub{font-size:.75rem;color:var(--mid);margin-top:.35rem;font-family:var(--mono);letter-spacing:.08em;position:relative;z-index:1}
+.scheme-tag{display:inline-block;margin-top:.9rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;padding:5px 16px;border-radius:20px;background:var(--accent);color:#fff;position:relative;z-index:1}
+.db-note{display:inline-flex;align-items:center;gap:6px;margin-top:.6rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;color:var(--green);background:var(--green-light);border:1px solid rgba(22,122,68,.25);padding:4px 12px;border-radius:20px;position:relative;z-index:1}
+.db-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── Main ── */
+.main{max-width:900px;margin:0 auto;padding:1.8rem 1.2rem 4rem}
+
+/* ── Selectors ── */
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem}
+@media(max-width:520px){.steps{grid-template-columns:1fr}}
+.step-card{background:var(--paper);border:1px solid var(--border);border-radius:6px;padding:1.1rem;position:relative;transition:border-color .2s}
+.step-card.on{border-color:var(--blue)}
+.step-num{position:absolute;top:-1px;left:-1px;width:26px;height:26px;background:var(--dark);color:var(--bg);font-family:var(--mono);font-size:.66rem;font-weight:700;display:flex;align-items:center;justify-content:center;border-radius:6px 0 6px 0}
+.step-card.on .step-num{background:var(--blue)}
+.step-label{font-family:var(--mono);font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin:0 0 .5rem 1.8rem}
+.sel-wrap{position:relative}
+select{appearance:none;width:100%;background:var(--surface);border:1px solid var(--border);color:var(--dark);font-family:var(--font);font-size:.93rem;font-weight:500;padding:.62rem 2.2rem .62rem .8rem;border-radius:4px;cursor:pointer;outline:none;transition:border-color .2s,box-shadow .2s}
+select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,107,200,.11)}
+select:disabled{opacity:.4;cursor:not-allowed;background:var(--bg)}
+.arr{position:absolute;right:.75rem;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);font-size:.7rem}
+
+/* ══════════════════════════════════════════
+   SUBJECT CARDS
+══════════════════════════════════════════ */
+#subjectArea{display:none;animation:slideIn .3s ease both}
+.area-header{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;
+  background:var(--dark);color:var(--bg);
+  padding:.7rem 1.1rem;border-radius:6px 6px 0 0;
+}
+.area-title{font-family:var(--serif);font-size:1.1rem}
+.area-badge{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;border:1px solid rgba(245,243,238,.3);padding:3px 10px;border-radius:3px;color:var(--accent)}
+
+/* Subject card */
+.subject-card{
+  background:var(--paper);
+  border:1px solid var(--border);border-top:none;
+}
+.subject-card:last-child{border-radius:0 0 6px 6px}
+
+/* Card header row */
+.sc-head{
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:1rem;
+  padding:.85rem 1.1rem;
+  cursor:pointer;
+  user-select:none;
+  transition:background .15s;
+}
+.sc-head:hover{background:var(--surface)}
+.sc-code{font-family:var(--mono);font-size:.62rem;color:var(--muted);margin-bottom:.15rem}
+.sc-name{font-size:.95rem;font-weight:600;color:var(--dark)}
+.sc-right{display:flex;align-items:center;gap:.7rem;flex-shrink:0}
+.sc-count{
+  font-family:var(--mono);font-size:.62rem;
+  background:var(--green-light);color:var(--green);
+  border:1px solid rgba(22,122,68,.2);
+  padding:2px 9px;border-radius:20px;white-space:nowrap;
+}
+.sc-count.zero{background:var(--surface);color:var(--muted);border-color:var(--border)}
+.sc-count.loading{background:var(--surface);color:var(--muted);border-color:var(--border)}
+.sc-chevron{color:var(--muted);font-size:.75rem;transition:transform .25s}
+.sc-head.open .sc-chevron{transform:rotate(180deg)}
+
+/* Card body (file area) */
+.sc-body{
+  display:none;
+  border-top:1px solid var(--border);
+  padding:1rem 1.1rem;
+  background:#fafaf7;
+}
+
+/* ── Upload zone ── */
+.upload-zone{
+  border:2px dashed var(--border);border-radius:5px;
+  padding:.9rem 1rem;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.7rem;
+  margin-bottom:.9rem;
+  transition:border-color .2s,background .2s;
+}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:rgba(26,107,200,.04)}
+.uz-text{font-size:.82rem;color:var(--mid)}
+.uz-text strong{color:var(--dark)}
+.uz-text small{font-family:var(--mono);font-size:.62rem;color:var(--muted);display:block;margin-top:.15rem}
+.btn-upload{
+  display:inline-flex;align-items:center;gap:.35rem;
+  padding:.45rem 1rem;background:var(--blue);color:#fff;
+  border:none;border-radius:4px;font-family:var(--font);font-size:.82rem;font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:opacity .15s;
+}
+.btn-upload:hover{opacity:.87}
+.btn-upload.busy{opacity:.6;pointer-events:none}
+input[type=file]{display:none}
+
+/* ── Download list ── */
+.dl-list-title{
+  font-family:var(--mono);font-size:.6rem;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:.55rem;
+  display:flex;align-items:center;gap:.5rem;
+}
+.dl-list-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.dl-list{display:flex;flex-direction:column;gap:.4rem}
+
+.dl-item{
+  display:flex;align-items:center;gap:.75rem;
+  background:var(--paper);border:1px solid var(--border);border-radius:5px;
+  padding:.6rem .85rem;
+  transition:box-shadow .15s;
+}
+.dl-item:hover{box-shadow:var(--shadow)}
+
+.dl-num{
+  width:22px;height:22px;flex-shrink:0;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:50%;
+  font-family:var(--mono);font-size:.6rem;font-weight:700;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;
+}
+.dl-icon{font-size:1.1rem;flex-shrink:0}
+.dl-info{flex:1;min-width:0}
+.dl-name{font-size:.85rem;font-weight:600;color:var(--dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-meta{font-family:var(--mono);font-size:.58rem;color:var(--muted);margin-top:.1rem}
+
+.dl-actions{display:flex;align-items:center;gap:.4rem;flex-shrink:0}
+.btn-dl{
+  display:inline-flex;align-items:center;gap:.3rem;
+  padding:.38rem .8rem;background:var(--green);color:#fff;
+  border:none;border-radius:3px;font-family:var(--font);font-size:.78rem;font-weight:600;
+  cursor:pointer;text-decoration:none;transition:opacity .15s;white-space:nowrap;
+}
+.btn-dl:hover{opacity:.85}
+.btn-del{
+  width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  background:transparent;border:1px solid var(--border);border-radius:3px;
+  font-size:.8rem;color:var(--muted);cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.btn-del:hover{background:var(--red-light);color:var(--accent);border-color:var(--accent)}
+
+/* Empty / loading state */
+.dl-empty{
+  text-align:center;padding:1rem;
+  font-family:var(--mono);font-size:.7rem;color:var(--muted);
+  background:var(--surface);border:1px dashed var(--border);border-radius:4px;
+}
+
+/* ── Toast ── */
+#toast{
+  display:none;position:fixed;bottom:1.8rem;left:50%;transform:translateX(-50%);
+  color:#fff;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;
+  padding:.65rem 1.4rem;border-radius:4px;
+  box-shadow:var(--shadow-lg);z-index:9999;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;
+}
+
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  SBTET <span>·</span> STATE BOARD OF TECHNICAL EDUCATION &amp; TRAINING <span>·</span> ANDHRA PRADESH
+</div>
+
+<div class="hero">
+  <div class="logo-circle">AP</div>
+  <h1>SBTET Question<br/><strong>Paper Portal</strong></h1>
+  <p class="hero-sub"></p>
+  <div class="scheme-tag">SCHEME C-23</div>
+  <br/>
+  <div class="db-note"><span class="db-dot"></span> Local database (IndexedDB) — papers persist in this browser across visits</div>
+</div>
+
+<div class="main">
+
+  <div class="steps">
+    <div class="step-card" id="card1">
+      <div class="step-num">01</div>
+      <div class="step-label">Branch</div>
+      <div class="sel-wrap">
+        <select id="branchSel">
+          <option value="">— Select Branch —</option>
+          <option value="CME">CME — Computer Engineering</option>
+          <option value="ECE">ECE — Electronics &amp; Communication</option>
+          <option value="ME">ME — Mechanical Engineering</option>
+          <option value="C">C — Civil Engineering</option>
+        </select>
+        <span class="arr">▾</span>
+      </div>
+    </div>
+    <div class="step-card" id="card2">
+      <div class="step-num">02</div>
+      <div class="step-label">Semester</div>
+      <div class="sel-wrap">
+        <select id="semSel" disabled>
+          <option value="">— select semester—</option>
+        </select>
+        <span class="arr">▾</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subject area -->
+  <div id="subjectArea">
+    <div class="area-header">
+      <span class="area-title" id="areaTitle">Subjects</span>
+      <span class="area-badge">C-23</span>
+    </div>
+    <div id="cardList"></div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════
+const SUBJECTS = {
+  CME:{
+    "1Y":[
+      {code:"CM-101",name:"English"},
+      {code:"CM-102",name:"Engineering Mathematics – I"},
+      {code:"CM-103",name:"Engineering Physics"},
+      {code:"CM-104",name:"Engineering Chemistry & Environmental Studies"},
+      {code:"CM-105",name:"Basic Computer Engineering"},
+      {code:"CM-106",name:"Programming in C"},
+      {code:"CM-107",name:"Engineering Drawing"}
+    ],
+    "3":[
+      {code:"CM-301",name:"Engineering Mathematics – II"},
+      {code:"CM-302",name:"Digital Electronics"},
+      {code:"CM-303",name:"Operating System"},
+      {code:"CM-304",name:"Data Structures"},
+      {code:"CM-305",name:"Database Management System"}
+    ],
+    "4":[
+      {code:"CM-401",name:"Software Engineering"},
+      {code:"CM-402",name:"Web Technology"},
+      {code:"CM-403",name:"Computer Organisation & Microprocessor"},
+      {code:"CM-404",name:"OOPs Through Java"},
+      {code:"CM-405",name:"Computer Networks & Cyber Security"}
+    ],
+    "5":[
+      {code:"CM-501",name:"Industrial Management & Entrepreneurship"},
+      {code:"CM-502",name:"Big Data & Cloud Computing"},
+      {code:"CM-503",name:"Android Programming"},
+      {code:"CM-504",name:"Internet of Things"},
+      {code:"CM-505",name:"Python Programming"}
+    ]
+  },
+  ECE:{
+    "1Y":[
+      {code:"EC-101",name:"English"},
+      {code:"EC-102",name:"Engineering Mathematics – I"},
+      {code:"EC-103",name:"Engineering Physics"},
+      {code:"EC-104",name:"Engineering Chemistry & Environmental Studies"},
+      {code:"EC-105",name:"Electronic Components & Devices"},
+      {code:"EC-106",name:"Elements of Electrical Engineering"},
+      {code:"EC-107",name:"Engineering Drawing"}
+    ],
+    "3":[
+      {code:"EC-301",name:"Engineering Mathematics – II"},
+      {code:"EC-302",name:"Electronic Circuits – I"},
+      {code:"EC-303",name:"Digital Electronics"},
+      {code:"EC-304",name:"Analog & Digital Communication System"},
+      {code:"EC-305",name:"Network Analysis"},
+      {code:"EC-306",name:"Programming in C and MATLAB"}
+    ],
+    "4":[
+      {code:"EC-401",name:"Electronic Circuits – II"},
+      {code:"EC-402",name:"Microcontroller & Interfacing"},
+      {code:"EC-403",name:"Microwave & Satellite Communication System"},
+      {code:"EC-404",name:"IoT & Sensors"},
+      {code:"EC-405",name:"Digital Logic Design Through Verilog HDL"}
+    ],
+    "5":[
+      {code:"EC-501",name:"Industrial Management & Entrepreneurship"},
+      {code:"EC-502",name:"Embedded Systems"},
+      {code:"EC-503",name:"Optical & Mobile Communication"},
+      {code:"EC-504",name:"Industrial Electronics & Automation"},
+      {code:"EC-505",name:"Data Communication & Computer Networks"}
+    ]
+  },
+  ME:{
+    "1Y":[
+      {code:"M-101",name:"English"},
+      {code:"M-102",name:"Engineering Mathematics – I"},
+      {code:"M-103",name:"Engineering Physics"},
+      {code:"M-104",name:"Engineering Chemistry & Environmental Studies"},
+      {code:"M-105",name:"Engineering Mechanics"},
+      {code:"M-106",name:"Basic Manufacturing Process"}
+    ],
+    "3":[
+      {code:"M-301",name:"Engineering Mathematics – II"},
+      {code:"M-302",name:"Applied Electrical & Electronics"},
+      {code:"M-303",name:"Thermal Engineering – I"},
+      {code:"M-304",name:"Strength of Materials"},
+      {code:"M-305",name:"Basic Computer Engineering"}
+    ],
+    "4":[
+      {code:"M-401",name:"Design of Machine Elements"},
+      {code:"M-402",name:"Hydraulics & Fluid Power Systems"},
+      {code:"M-403",name:"Thermal Engineering – II"},
+      {code:"M-404",name:"Engineering Materials"},
+      {code:"M-405",name:"Manufacturing Technology"},
+      {code:"M-406",name:"Production Drawing"}
+    ],
+    "5":[
+      {code:"M-501",name:"Industrial Management & Entrepreneurship"},
+      {code:"M-502",name:"Industrial Engineering & Quality Control"},
+      {code:"M-503",name:"Green Energy & Thermal Systems"},
+      {code:"M-504",name:"Industrial Automation & 3D Printing"},
+      {code:"M-505",name:"Refrigeration & Air Conditioning"}
+    ]
+  },
+  C:{
+    "1Y":[
+      {code:"C-101",name:"English"},
+      {code:"C-102",name:"Engineering Mathematics – I"},
+      {code:"C-103",name:"Engineering Physics"},
+      {code:"C-104",name:"Engineering Chemistry & Environmental Studies"},
+      {code:"C-105",name:"Engineering Mechanics"},
+      {code:"C-106",name:"Surveying – I"},
+      {code:"C-107",name:"Engineering Drawing"}
+    ],
+    "3":[
+      {code:"C-301",name:"Engineering Mathematics – II"},
+      {code:"C-302",name:"Mechanics of Solids & Theory of Structures"},
+      {code:"C-303",name:"Hydraulics"},
+      {code:"C-304",name:"Surveying – II"},
+      {code:"C-305",name:"Construction Materials"},
+      {code:"C-306",name:"Civil Engineering Drawing – I"}
+    ],
+    "4":[
+      {code:"C-401",name:"Construction Technology & Valuation"},
+      {code:"C-402",name:"Design & Detailing of R.C. Structures"},
+      {code:"C-403",name:"Construction Practice"},
+      {code:"C-404",name:"Transportation Engineering"},
+      {code:"C-405",name:"Irrigation Engineering"},
+      {code:"C-406",name:"Civil Engineering Drawing – II"}
+    ],
+    "5":[
+      {code:"C-501",name:"Steel Structures"},
+      {code:"C-502",name:"Environmental Engineering"},
+      {code:"C-503",name:"Quantity Surveying"},
+      {code:"C-504",name:"Advanced Civil Engineering & Technologies"},
+      {code:"C-505",name:"Construction Management & Entrepreneurship"},
+      {code:"C-506",name:"Structural Engineering Drawing"}
+    ]
+  }
+};
+
+const SEM_LABELS={"1Y":"1st Year","3":"3rd Semester","4":"4th Semester","5":"5th Semester"};
+const BRANCH_LABELS={CME:"Computer Engineering",ECE:"Electronics & Communication",ME:"Mechanical Engineering",C:"Civil Engineering"};
+
+// ══════════════════════════════════════════════
+// PERSISTENT DATABASE LAYER — pure JavaScript, IndexedDB
+// ------------------------------------------------
+// A real client-side database (no server, no platform API).
+// One object store "papers", each record:
+//   { id, subjectKey, branch, sem, code, name, size, type, date, blob }
+// Indexed by subjectKey so we can query "all papers for CM-101" fast.
+// Persists across page reloads / browser restarts on this device.
+// ══════════════════════════════════════════════
+const DB_NAME = 'sbtet_question_papers_db';
+const DB_VERSION = 1;
+const STORE = 'papers';
+const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20MB per PDF (raw Blob storage, no base64 overhead)
+
+function dbKey(branch,sem,code){ return `${branch}__${sem}__${code}` }
+
+let _dbPromise = null;
+function openDB(){
+  if(_dbPromise) return _dbPromise;
+  _dbPromise = new Promise((resolve, reject)=>{
+    if(!('indexedDB' in window)){
+      reject(new Error('IndexedDB is not supported in this browser'));
+      return;
+    }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e)=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(STORE)){
+        const store = db.createObjectStore(STORE, { keyPath: 'id' });
+        store.createIndex('subjectKey', 'subjectKey', { unique: false });
+      }
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror   = ()=> reject(req.error);
+  });
+  return _dbPromise;
+}
+
+// Insert one record
+async function dbAdd(record){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).add(record);
+    tx.oncomplete = ()=> resolve(true);
+    tx.onerror    = ()=> reject(tx.error);
+  });
+}
+
+// Fetch every record for a given subject key
+async function dbGetBySubject(subjectKey){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, 'readonly');
+    const idx = tx.objectStore(STORE).index('subjectKey');
+    const req = idx.getAll(subjectKey);
+    req.onsuccess = ()=> resolve(req.result || []);
+    req.onerror   = ()=> reject(req.error);
+  });
+}
+
+// Delete one record by its id
+async function dbDelete(id){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = ()=> resolve(true);
+    tx.onerror    = ()=> reject(tx.error);
+  });
+}
+
+// Local cache of { subjectKey: [records] } + a map of id -> objectURL so we
+// only create one blob URL per file and can revoke it cleanly.
+const cache = {};
+const objectUrls = {};
+
+function urlFor(record){
+  if(objectUrls[record.id]) return objectUrls[record.id];
+  const url = URL.createObjectURL(record.blob);
+  objectUrls[record.id] = url;
+  return url;
+}
+
+let uid = 0;
+function newId(){ return `${Date.now()}_${++uid}` }
+function fmtSize(b){ return b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB' }
+function fmtDate(d){ return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) }
+function key(branch,sem,code){ return dbKey(branch,sem,code) }
+
+function toast(msg,bg){
+  $('#toast').text(msg).css('background', bg||'var(--green)').stop(true,true).fadeIn(300).delay(2200).fadeOut(400);
+}
+
+// ── Render download list for a subject (data already loaded into cache) ──
+function renderDlList(k){
+  const files = cache[k]||[];
+  const $body = $(`[data-body="${k}"]`);
+  const $head = $(`[data-head="${k}"]`);
+
+  const cnt = files.length;
+  $head.find('.sc-count')
+    .removeClass('loading')
+    .text(cnt ? cnt+' file'+(cnt>1?'s':'') : 'No files')
+    .toggleClass('zero', cnt===0);
+
+  if(!cnt){
+    $body.find('.dl-list').html('<div class="dl-empty">📭 No question papers uploaded yet.<br>Use the Upload button above.</div>');
+    return;
+  }
+
+  let html='';
+  $.each(files, function(i, f){
+    const href = urlFor(f);
+    html+=`
+      <div class="dl-item" data-fid="${f.id}">
+        <div class="dl-num">${i+1}</div>
+        <div class="dl-icon">📄</div>
+        <div class="dl-info">
+          <div class="dl-name" title="${f.name}">${f.name}</div>
+          <div class="dl-meta">${fmtSize(f.size)} &nbsp;·&nbsp; Uploaded: ${f.date}</div>
+        </div>
+        <div class="dl-actions">
+          <a class="btn-dl" href="${href}" download="${f.name}">⬇ Download</a>
+          <button class="btn-del" data-key="${k}" data-fid="${f.id}" title="Delete">✕</button>
+        </div>
+      </div>`;
+  });
+  $body.find('.dl-list').html(html);
+}
+
+// Fetch fresh data for a subject from IndexedDB, cache it, and render
+async function refreshSubject(k){
+  try{
+    const files = await dbGetBySubject(k);
+    // Keep a stable order: oldest upload first
+    files.sort((a,b)=> a.date === b.date ? 0 : (a._ts||0) - (b._ts||0));
+    cache[k] = files;
+    renderDlList(k);
+    return files;
+  }catch(e){
+    console.error('DB read failed', e);
+    cache[k] = [];
+    renderDlList(k);
+    return [];
+  }
+}
+
+// ── Build all subject cards ──────────────────────────
+function buildCards(branch, sem){
+  const subs = SUBJECTS[branch][sem];
+  let html = '';
+  $.each(subs, function(i, s){
+    const k = key(branch, sem, s.code);
+
+    html+=`
+    <div class="subject-card">
+      <!-- Header (click to expand) -->
+      <div class="sc-head" data-head="${k}">
+        <div>
+          <div class="sc-code">${s.code}</div>
+          <div class="sc-name">${s.name}</div>
+        </div>
+        <div class="sc-right">
+          <span class="sc-count loading">…</span>
+          <span class="sc-chevron">▼</span>
+        </div>
+      </div>
+
+      <!-- Body (upload zone + download list) -->
+      <div class="sc-body" data-body="${k}">
+
+        <!-- Upload zone -->
+        <div class="upload-zone" id="uz-${k}">
+          <div class="uz-text">
+            <strong>Upload Question Papers</strong>
+            <small>PDF only · Multiple files allowed · Max ${fmtSize(MAX_FILE_BYTES)} each</small>
+          </div>
+          <label class="btn-upload">
+            ⬆ Choose PDF(s)
+            <input type="file" accept=".pdf,.PDF" multiple data-key="${k}"/>
+          </label>
+        </div>
+
+        <!-- Download list -->
+        <div class="dl-list-title">Download List</div>
+        <div class="dl-list">
+          <div class="dl-empty">Loading…</div>
+        </div>
+
+      </div>
+    </div>`;
+  });
+
+  $('#cardList').html(html);
+  $('#areaTitle').text(`${branch} — ${SEM_LABELS[sem]}`);
+  $('#subjectArea').slideDown(300);
+  $('html,body').animate({scrollTop:$('#subjectArea').offset().top - 16}, 400);
+
+  // Fetch counts for every subject in the background
+  $.each(subs, function(i, s){
+    const k = key(branch, sem, s.code);
+    refreshSubject(k);
+  });
+}
+
+// ══════════════════════════════════════════════
+// JQUERY EVENTS
+// ══════════════════════════════════════════════
+
+// Branch change
+$('#branchSel').on('change', function(){
+  const b=$(this).val();
+  const $sem=$('#semSel');
+  $sem.prop('disabled',!b).html(b?'<option value="">— Select Semester —</option>':'<option value="">— Select Branch First —</option>');
+  if(b){ $.each(SEM_LABELS,function(k,v){ $sem.append(`<option value="${k}">${v}</option>`) }) }
+  $('#subjectArea').slideUp(200);
+  $('#card1,#card2').toggleClass('on',!!b);
+});
+
+// Semester change
+$('#semSel').on('change', function(){
+  const b=$('#branchSel').val(), s=$(this).val();
+  if(!s){ $('#subjectArea').slideUp(200); return; }
+  buildCards(b,s);
+});
+
+// Toggle subject card body
+$(document).on('click','.sc-head', async function(){
+  const k=$(this).data('head');
+  const $body=$(`[data-body="${k}"]`);
+  const open=$body.is(':visible');
+  $(this).toggleClass('open',!open);
+  if(open){
+    $body.slideUp(220);
+  }else{
+    $body.slideDown(260);
+    await refreshSubject(k); // always pull the latest shared data on open
+  }
+});
+
+// File upload
+$(document).on('change','input[type=file]', async function(){
+  const $input = $(this);
+  const k=$input.data('key');
+  const [branch, sem, code] = k.split('__');
+  const files=this.files;
+  if(!files.length) return;
+
+  const $label = $input.closest('label.btn-upload');
+  $label.addClass('busy').contents().filter(function(){return this.nodeType===3}).first().replaceWith(' Uploading…');
+
+  let added=0, skipped=0, tooBig=0, dbErr=0;
+
+  for(let i=0;i<files.length;i++){
+    const f=files[i];
+    if(f.type!=='application/pdf' && !f.name.toLowerCase().endsWith('.pdf')){
+      skipped++; continue;
+    }
+    if(f.size > MAX_FILE_BYTES){
+      tooBig++; continue;
+    }
+    const record = {
+      id        : newId(),
+      subjectKey: k,
+      branch, sem, code,
+      name      : f.name,
+      size      : f.size,
+      type      : f.type || 'application/pdf',
+      blob      : f, // File objects are Blobs — IndexedDB stores them natively
+      date      : fmtDate(new Date()),
+      _ts       : Date.now()
+    };
+    try{
+      await dbAdd(record);
+      added++;
+    }catch(err){
+      console.error('DB write failed', err);
+      dbErr++;
+    }
+  }
+
+  $input.val('');
+  $label.removeClass('busy').contents().filter(function(){return this.nodeType===3}).first().replaceWith(' Choose PDF(s)');
+
+  if(skipped) toast(`⚠ ${skipped} non-PDF file(s) skipped.`,'var(--accent)');
+  if(tooBig) toast(`⚠ ${tooBig} file(s) exceeded the ${fmtSize(MAX_FILE_BYTES)} limit and were skipped.`,'var(--accent)');
+  if(dbErr) toast(`✗ ${dbErr} file(s) could not be saved to the database.`,'var(--accent)');
+
+  if(added){
+    const $head=$(`[data-head="${k}"]`);
+    const $body=$(`[data-body="${k}"]`);
+    if(!$body.is(':visible')){ $head.addClass('open'); $body.slideDown(260); }
+    await refreshSubject(k);
+    toast(`✓ ${added} file${added>1?'s':''} saved to the database!`);
+  }
+});
+
+// Drag over upload zone
+$(document).on('dragover dragleave','[id^="uz-"]', function(e){
+  e.preventDefault();
+  $(this).toggleClass('drag', e.type==='dragover');
+}).on('drop','[id^="uz-"]', async function(e){
+  e.preventDefault();
+  $(this).removeClass('drag');
+  const k=$(this).attr('id').replace('uz-','');
+  const [branch, sem, code] = k.split('__');
+  const files=e.originalEvent.dataTransfer.files;
+  if(!files.length) return;
+
+  let added=0, tooBig=0, dbErr=0;
+
+  for(let i=0;i<files.length;i++){
+    const f=files[i];
+    if(!f.name.toLowerCase().endsWith('.pdf')) continue;
+    if(f.size > MAX_FILE_BYTES){ tooBig++; continue; }
+    const record = {
+      id: newId(), subjectKey: k, branch, sem, code,
+      name: f.name, size: f.size, type: f.type||'application/pdf',
+      blob: f, date: fmtDate(new Date()), _ts: Date.now()
+    };
+    try{
+      await dbAdd(record);
+      added++;
+    }catch(err){
+      console.error('DB write failed', err);
+      dbErr++;
+    }
+  }
+
+  if(tooBig) toast(`⚠ ${tooBig} file(s) exceeded the ${fmtSize(MAX_FILE_BYTES)} limit and were skipped.`,'var(--accent)');
+  if(dbErr) toast(`✗ ${dbErr} file(s) could not be saved to the database.`,'var(--accent)');
+
+  if(added){
+    const $head=$(`[data-head="${k}"]`);
+    const $body=$(`[data-body="${k}"]`);
+    if(!$body.is(':visible')){ $head.addClass('open'); $body.slideDown(260); }
+    await refreshSubject(k);
+    toast(`✓ ${added} file${added>1?'s':''} saved to the database!`);
+  }
+});
+
+// Delete file
+$(document).on('click','.btn-del', async function(){
+  const $btn = $(this);
+  const k=$btn.data('key');
+  const fid=String($btn.data('fid'));
+  try{
+    await dbDelete(fid);
+    if(objectUrls[fid]){
+      URL.revokeObjectURL(objectUrls[fid]);
+      delete objectUrls[fid];
+    }
+    await refreshSubject(k);
+    toast('🗑 File removed from the database.','#555');
+  }catch(err){
+    console.error('DB delete failed', err);
+    toast('✗ Could not remove file. Please try again.','var(--accent)');
+  }
+});
+</script>
+</body>
+</html>
